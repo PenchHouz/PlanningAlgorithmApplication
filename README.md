@@ -12,7 +12,7 @@ This is the GitLab repository for COMP3620/6320 Assignment 3. To get started:
    - `report.pdf`
    - `run_experiments.py` or `run_experiments.sh`
 
-The deadline for Assignment 3 is **Wednesday 31 May at 6pm**. To submit the
+The deadline for Assignment 3 is **Monday 27 May at 6pm**. To submit the
 assignment, you simply need to make sure that you have pushed all of your
 answers before the deadline. You must not push any more commits after the
 deadline has passed.

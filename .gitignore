@@ -6,5 +6,4 @@
 .idea
 .spyproject
 *.pyc
-.cache
 __pycache__

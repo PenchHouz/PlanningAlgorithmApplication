@@ -123,12 +123,12 @@ class BasicEncoding(Encoding):
 
         for i in range(horizon):
             for action in self.problem.actions:
-                answer = self.new_cnf_code(i,str(action),action)
-                self.action_fluent_codes[(action,i)] = answer
+                answer = self.new_cnf_code(i, str(action), action)
+                self.action_fluent_codes[(action, i)] = answer
             for proposition in self.problem.propositions:
-                answer = self.new_cnf_code(i, str(proposition),proposition)
-                self.proposition_fluent_codes[(proposition,i)] = answer
-            if i==horizon-1:
+                answer = self.new_cnf_code(i, str(proposition), proposition)
+                self.proposition_fluent_codes[(proposition, i)] = answer
+            if i == horizon-1:
                 for proposition in self.problem.propositions:
                     answer = self.new_cnf_code(horizon, str(proposition), proposition)
                     self.proposition_fluent_codes[(proposition, horizon)] = answer
@@ -167,19 +167,30 @@ class BasicEncoding(Encoding):
             The type of the start state clauses should be "start" and the type
             of the goal clauses should be "goal".
         """
-        for proposition in self.proposition_fluent_codes:
-            step = proposition[1]
-            object = proposition[0]
-            if step==0:
-                if object in self.problem.pos_initial_state:
-                    self.add_clause([self.proposition_fluent_codes[proposition]], "start")
-                else:
-                    self.add_clause([-self.proposition_fluent_codes[proposition]], "start")
-            elif step==horizon:
-                if object in self.problem.goal:
-                    self.add_clause([self.proposition_fluent_codes[proposition]], "goal")
-            else:
-                continue
+        #for proposition in self.proposition_fluent_codes:
+        #    step = proposition[1]
+        #    object = proposition[0]
+         #   if step==0:
+        #        if object in self.problem.pos_initial_state:
+        #            self.add_clause([self.proposition_fluent_codes[proposition]], "start")
+        #        else:
+         #           self.add_clause([-self.proposition_fluent_codes[proposition]], "start")
+         #   elif step==horizon:
+         #       if object in self.problem.goal:
+        #            self.add_clause([self.proposition_fluent_codes[proposition]], "goal")
+        #    else:
+         #       continue
+
+        for predicate in self.problem.pos_initial_state:
+            self.add_clause([self.proposition_fluent_codes[(predicate, 0)]], "start")
+
+        for predicate in self.problem.neg_initial_state:
+            self.add_clause([-self.proposition_fluent_codes[(predicate, 0)]], "start")
+
+        for predicate in self.problem.goal:
+            self.add_clause([self.proposition_fluent_codes[(predicate, horizon)]], "goal")
+        #print(self.clauses)
+
 
 
     def make_precondition_and_effect_axioms(self, horizon: int) -> None:
@@ -204,20 +215,38 @@ class BasicEncoding(Encoding):
             Don't forget to look in strips_problem.py for the data structures
             you need to use!
         """
+        #p=0
+        #e=0
+        for i in range(horizon):
+            for action in self.problem.actions:
+                for pr in action.preconditions:
+                    self.add_clause([-self.action_fluent_codes[(action, i)], self.proposition_fluent_codes[(pr, i)]],"pre")
+                    #p+=1
+                for nee in action.neg_effects:
+                    self.add_clause([-self.action_fluent_codes[(action, i)],-self.proposition_fluent_codes[(nee,i+1)]],"eff")
+                    #e+=1
+                po = action.pos_effects
+                for poe in po:
+                    self.add_clause([-self.action_fluent_codes[(action, i)], self.proposition_fluent_codes[(poe, i + 1)]],
+                                       "eff")
+
+                    #e+=1
+        #print("pre is {}".format(p))
+        #print("eff is {}".format(e))
         #action => pre V effe == (not action V pre) and (not action V effe)
-        for action in self.action_fluent_codes:
-            step = action[1]
-            Actionss = action[0]
-            pre = Actionss.preconditions
-            for pr in pre:
-                self.add_clause([-self.action_fluent_codes[action],self.proposition_fluent_codes[(pr,step)]],"pre")
-            ne = Actionss.neg_effects
-            for nee in ne:
-                self.add_clause([-self.action_fluent_codes[action],-self.proposition_fluent_codes[(nee,step+1)]],"eff")
-            po = Actionss.pos_effects
-            for poe in po:
-                self.add_clause([-self.action_fluent_codes[action], self.proposition_fluent_codes[(poe, step + 1)]],
-                                "eff")
+        #for action in self.action_fluent_codes:
+        #    step = action[1]
+        #    Actionss = action[0]
+        #    pre = Actionss.preconditions
+        #    for pr in pre:
+        #        self.add_clause([-self.action_fluent_codes[action],self.proposition_fluent_codes[(pr,step)]],"pre")
+        #    ne = Actionss.neg_effects
+        #    for nee in ne:
+        #        self.add_clause([-self.action_fluent_codes[action],-self.proposition_fluent_codes[(nee,step+1)]],"eff")
+        #    po = Actionss.pos_effects
+        #    for poe in po:
+        #        self.add_clause([-self.action_fluent_codes[action], self.proposition_fluent_codes[(poe, step + 1)]],
+        #                        "eff")
 
 
 
@@ -248,7 +277,7 @@ class BasicEncoding(Encoding):
             which have them as positive and negative and effects.
         """
         #
-
+        #frame = 0
         for proposition in self.problem.propositions:
             false=[]
             true = []
@@ -264,13 +293,16 @@ class BasicEncoding(Encoding):
                 clause_p = [self.proposition_fluent_codes[(proposition,i)],-self.proposition_fluent_codes[(proposition,i+1)]]
                 clause_n = [-self.proposition_fluent_codes[(proposition,i)],self.proposition_fluent_codes[(proposition,i+1)]]
                 for po_ac in true:
-                    clause_p.append(po_ac)
+                    clause_p.append(self.action_fluent_codes[(po_ac,i)])
                 for po_ac in false:
-                    clause_n.append(po_ac)
+                    clause_n.append(self.action_fluent_codes[(po_ac,i)])
                 self.add_clause(clause_p,"frame")
+                #frame+=1
                 self.add_clause(clause_n,"frame")
+                #frame+=1
                 i+=1
-
+        #print(self.clauses)
+        #print("frame is {}".format(frame))
         """ *** YOUR CODE HERE *** """
 
     def make_serial_mutex_axioms(self, horizon: int) -> None:
@@ -292,6 +324,7 @@ class BasicEncoding(Encoding):
 
             These clauses have the type "mutex".
         """
+        #mutex_q5=0
         actionpair=[]
         actioninconsistent=[]
         for pre in self.problem.propositions:
@@ -309,6 +342,8 @@ class BasicEncoding(Encoding):
         for i in range(horizon):
             for action in actionpair:
                 self.add_clause([-self.action_fluent_codes[(action[0],i)],-self.action_fluent_codes[(action[1],i)]],"mutex")
+                #mutex_q5+=1
+        #print("mutex_q5 is {}".format(mutex_q5))
 
 
 
@@ -341,21 +376,24 @@ class BasicEncoding(Encoding):
 
             These clauses have the type "mutex".
         """
+        #mutex_q6 = 0
         actionpair = []
         actioninconsistent = []
         for pre in self.problem.propositions:
             for ne in pre.neg_effects:
                 for po in pre.pos_effects:
-                    if (ne, po) not in actioninconsistent and (po, ne) not in actioninconsistent:
-                        actioninconsistent.append((ne, po))
+                    actioninconsistent.append((ne, po))
+        for pre in self.problem.propositions:
+            for ne in pre.neg_effects:
                 for pr in pre.preconditions:
-                    if (pr, ne) not in actioninconsistent and (ne, pr) not in actioninconsistent and (
-                    pr, ne) not in actionpair and (ne, pr) not in actionpair:
+                    if (pr, ne) not in actioninconsistent and (ne, pr) not in actioninconsistent and (pr, ne) not in actionpair and (ne, pr) not in actionpair and ne!=pr:
                         actionpair.append((ne, pr))
         for i in range(horizon):
             for action in actionpair:
                 self.add_clause([-self.action_fluent_codes[(action[0], i)], -self.action_fluent_codes[(action[1], i)]],
                                 "mutex")
+                #mutex_q6+=1
+        #print("mutex_q6 is {}".format(mutex_q6))
 
 
     def make_reachable_action_axioms(self, horizon: int) -> None:
@@ -381,10 +419,12 @@ class BasicEncoding(Encoding):
 
             These clauses have the type "reach".
         """
-
+        #reach = 0
         for action in self.problem.actions:
             for i in range(self.problem.action_first_step[action]):
                 self.add_clause([-self.action_fluent_codes[(action,i)]],"reach")
+                #reach+=1
+        #print("reach is {}".format(reach))
 
     def make_fluent_mutex_axioms(self, horizon: int) -> None:
         """ Make clauses representing fluent mutex as computed by the plangraph.
@@ -433,13 +473,30 @@ class BasicEncoding(Encoding):
 
             These clauses have the type "fmutex".
         """
-        for i in range(len(self.problem.fluent_mutex)):
+        largest = max(self.problem.fluent_mutex)
+        #fl = 0
+        for i in range(horizon+1):
+            if i == 0:
+                continue
         #for i in range(horizon+1):
-            if i>0:
-                if i == horizon+1:
-                    break
+            if i > largest:
+                for piar in self.problem.fluent_mutex[largest]:
+                    self.add_clause(
+                        [-self.proposition_fluent_codes[(piar[0], i)], -self.proposition_fluent_codes[(piar[1], i)]],
+                        "fmutex")
+                    #fl += 1
+            else:
                 for piar in self.problem.fluent_mutex[i]:
                     self.add_clause([-self.proposition_fluent_codes[(piar[0],i)],-self.proposition_fluent_codes[(piar[1],i)]],"fmutex")
+                    #fl+=1
+        #print("fmutex is {}".format(fl))
+        #count = 0
+        #for i in self.problem.fluent_mutex:
+            #count+=1
+            #for piar in self.problem.fluent_mutex[i]:
+        #print(count)
+        #print(self.problem.fluent_mutex)
+
 
     def build_plan(self, horizon: int) -> None:
         """Build a plan from the true variables in a satisfying valuation found
@@ -478,11 +535,12 @@ class BasicEncoding(Encoding):
         """
         self.plan: List[List[Action]] = []
 
+
         for sati in self.true_vars:
             step = self.cnf_code_steps[sati]
             ob = self.cnf_code_objects[sati]
-            if isinstance(ob,Action):
-                if len(self.plan)<step:
+            if isinstance(ob, Action):
+                if len(self.plan) < step+1:
                     index = step+1-len(self.plan)
                     for i in range(index):
                         self.plan.append([])
